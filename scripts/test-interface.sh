@@ -23,7 +23,6 @@ print(max(phones, key=lambda phone: phone[0])[1])
 ')}"
 
 ./scripts/gen-xcode.sh
-xcrun simctl bootstatus "$udid" -b >/dev/null
 # CI keeps what a failed attempt saw, because it holds a picture of the screen and what iOS logged.
 reports="$REPO_ROOT/.build/reports/interface-tests"
 rm -rf "$reports"
@@ -51,7 +50,9 @@ run() {
 }
 permission=SpindleIOSInterfaceTests/NotificationAnswerTests/testPermissionCanBeGiven
 
+# Built before the simulator starts. On a CI machine, both at once took four times as long.
 xcode build-for-testing
+xcrun simctl bootstatus "$udid" -b >/dev/null
 # iOS 27 refuses every notification until the simulator restarts after the permission was given.
 run first-permission "-only-testing:$permission" || true
 failures=0
