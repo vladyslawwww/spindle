@@ -190,9 +190,33 @@ jobs:
           path: .build/reports/interface-tests
           if-no-files-found: ignore
 
+  watch-build:
+    name: Apple Watch Device Build
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      # A real Watch also needs arm64_32, where `Int` has 32 bits. No simulator build compiles that.
+      - name: Build for a real Apple Watch
+        run: |
+          ./scripts/gen-xcode.sh
+          xcodebuild \
+            -quiet \
+            -project Spindle.xcodeproj \
+            -scheme SpindleWatch \
+            -destination 'generic/platform=watchOS' \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
   gate:
     name: Required CI Gate
-    needs: [static-and-formal, swift-verify-and-perf, mutation, ios-build]
+    needs: [static-and-formal, swift-verify-and-perf, mutation, ios-build, watch-build]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -202,8 +226,10 @@ jobs:
           SWIFT_RESULT: ${{ needs.swift-verify-and-perf.result }}
           MUTATION_RESULT: ${{ needs.mutation.result }}
           IOS_RESULT: ${{ needs.ios-build.result }}
+          WATCH_RESULT: ${{ needs.watch-build.result }}
         run: |
-          printf 'Static verification: %s\nSwift verification: %s\nMutation testing: %s\niOS build: %s\n' \
-            "$STATIC_RESULT" "$SWIFT_RESULT" "$MUTATION_RESULT" "$IOS_RESULT"
+          printf 'Static verification: %s\nSwift verification: %s\nMutation testing: %s\niOS build: %s\nWatch build: %s\n' \
+            "$STATIC_RESULT" "$SWIFT_RESULT" "$MUTATION_RESULT" "$IOS_RESULT" "$WATCH_RESULT"
           test "$STATIC_RESULT" = success && test "$SWIFT_RESULT" = success \
-            && test "$MUTATION_RESULT" = success && test "$IOS_RESULT" = success
+            && test "$MUTATION_RESULT" = success && test "$IOS_RESULT" = success \
+            && test "$WATCH_RESULT" = success
