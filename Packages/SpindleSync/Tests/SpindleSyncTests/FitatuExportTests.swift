@@ -132,6 +132,18 @@ func refusesCutSheet() throws {
     }
 }
 
+@Test("A file that points just past its own table of sectors is refused")
+func refusesSectorPastTheTable() throws {
+    var data = try sample()
+    // The header lists the sectors of the table from byte 76. An unused place holds only 0xFF.
+    let tableSectors = (0 ..< 109).count { data[76 + $0 * 4 + 3] != 0xFF }
+    let pastTheTable = UInt32(tableSectors * 128)
+    data.replaceSubrange(48 ..< 52, with: withUnsafeBytes(of: pastTheTable.littleEndian, Array.init))
+    #expect(throws: FitatuExportError.unreadable) {
+        try FitatuExport(workbook: data, known: [], calendar: warsaw)
+    }
+}
+
 @Test("A date that does not exist is left out, not moved to another day")
 func skipsImpossibleDate() throws {
     func text(_ value: String) throws -> Data {

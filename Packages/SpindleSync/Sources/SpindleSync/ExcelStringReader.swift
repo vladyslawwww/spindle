@@ -12,7 +12,7 @@ struct ExcelStringReader {
 
     mutating func sharedStrings() throws -> [String] {
         _ = try take(4)
-        let count = try ExcelBytes(take(4)).uint32(0)
+        let count = try ExcelBytes(take(4)).count(at: 0)
         guard count <= segments.reduce(0, { $0 + $1.count }) else { throw ExcelWorkbookError.damaged }
         return try (0 ..< count).map { _ in try string() }
     }
@@ -21,7 +21,7 @@ struct ExcelStringReader {
         var remaining = try ExcelBytes(take(2)).uint16(0)
         let flags = try take(1)[0]
         let formatRuns = try flags & 8 == 0 ? 0 : ExcelBytes(take(2)).uint16(0)
-        let phonetic = try flags & 4 == 0 ? 0 : ExcelBytes(take(4)).uint32(0)
+        let phonetic = try flags & 4 == 0 ? 0 : ExcelBytes(take(4)).count(at: 0)
         var isWide = flags & 1 == 1
         var units: [UInt16] = []
         while remaining > 0 {
