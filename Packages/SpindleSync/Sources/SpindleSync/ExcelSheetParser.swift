@@ -66,7 +66,7 @@ struct ExcelSheetParser {
         let record = ExcelBytes(body)
         switch kind {
         case Record.sharedText:
-            let index = try record.uint32(6)
+            let index = try record.count(at: 6)
             guard strings.indices.contains(index) else { throw ExcelWorkbookError.damaged }
             try set(record, strings[index])
         case Record.text:
